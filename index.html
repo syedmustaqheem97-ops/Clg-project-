@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flower Identifier</title>
+<style>
+body{font-family:-apple-system,system-ui,sans-serif;max-width:560px;margin:0 auto;padding:16px;line-height:1.5}
+input,select{font-size:16px;width:100%;box-sizing:border-box;padding:12px;margin:6px 0}
+img{max-width:100%;border-radius:12px}
+#status{font-weight:600}
+</style>
+</head>
+<body>
+<h1>Flower Identifier</h1>
+<p>Take or choose a photo. It stays on your device.</p>
+<input type="file" id="photo" accept="image/*" disabled>
+<p id="status">Loading the model. The first visit can take a few minutes on Wi-Fi.</p>
+<img id="preview" alt="" hidden>
+<ul id="guesses"></ul>
+<h2>All flowers</h2>
+<select id="pick"><option value="">Choose a flower</option></select>
+<div id="info"></div>
+
+<script type="module">
+import { pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3";
+
+const FLOWERS = {"African daisy": "Osteospermum", "African violet": "Saintpaulia", "Agapanthus": "Agapanthus", "Allium": "Allium", "Alstroemeria": "Alstroemeria", "Amaranth": "Amaranth", "Amaryllis": "Amaryllis", "Anemone": "Anemone", "Angelonia": "Angelonia", "Anthurium": "Anthurium", "Apple blossom": "Malus", "Aster": "Aster (genus)", "Astilbe": "Astilbe", "Azalea": "Azalea", "Baby's breath": "Gypsophila paniculata", "Balsam": "Impatiens balsamina", "Banana flower": "Banana", "Begonia": "Begonia", "Bellflower": "Campanula", "Bird of paradise": "Strelitzia reginae", "Black-eyed Susan": "Rudbeckia hirta", "Bleeding heart": "Lamprocapnos", "Bluebell": "Hyacinthoides non-scripta", "Borage": "Borage", "Bottlebrush": "Callistemon", "Bougainvillea": "Bougainvillea", "Buttercup": "Ranunculus", "Butterfly pea": "Clitoria ternatea", "Calendula": "Calendula", "California poppy": "Eschscholzia californica", "Calla lily": "Zantedeschia aethiopica", "Camellia": "Camellia", "Canna lily": "Canna (plant)", "Carnation": "Dianthus caryophyllus", "Champak": "Magnolia champaca", "Cherry blossom": "Cherry blossom", "Chrysanthemum": "Chrysanthemum", "Clematis": "Clematis", "Cockscomb": "Celosia", "Columbine": "Aquilegia", "Coneflower": "Echinacea", "Cornflower": "Centaurea cyanus", "Cosmos": "Cosmos (plant)", "Crape jasmine": "Tabernaemontana divaricata", "Crocus": "Crocus", "Crossandra": "Crossandra infundibuliformis", "Crown flower": "Calotropis gigantea", "Cyclamen": "Cyclamen", "Daffodil": "Narcissus (plant)", "Dahlia": "Dahlia", "Daisy": "Bellis perennis", "Dandelion": "Taraxacum", "Datura": "Datura", "Daylily": "Daylily", "Delphinium": "Delphinium", "Desert rose": "Adenium obesum", "Evening primrose": "Oenothera", "Forget-me-not": "Myosotis", "Foxglove": "Digitalis", "Frangipani": "Plumeria", "Freesia": "Freesia", "Fuchsia": "Fuchsia", "Gardenia": "Gardenia", "Gazania": "Gazania", "Geranium": "Pelargonium", "Gerbera": "Gerbera", "Gladiolus": "Gladiolus", "Globe amaranth": "Gomphrena globosa", "Gloriosa lily": "Gloriosa superba", "Golden shower": "Cassia fistula", "Gulmohar": "Delonix regia", "Heliconia": "Heliconia", "Hellebore": "Helleborus", "Hibiscus": "Hibiscus", "Hollyhock": "Alcea", "Honeysuckle": "Honeysuckle", "Hyacinth": "Hyacinthus (plant)", "Hydrangea": "Hydrangea", "Impatiens": "Impatiens", "Iris": "Iris (plant)", "Ixora": "Ixora", "Jacaranda": "Jacaranda", "Jasmine": "Jasmine", "Kadamba": "Neolamarckia cadamba", "Lantana": "Lantana", "Larkspur": "Larkspur", "Lavender": "Lavandula", "Lilac": "Syringa", "Lily": "Lilium", "Lily of the valley": "Lily of the valley", "Lisianthus": "Eustoma", "Lotus": "Nelumbo nucifera", "Lupin": "Lupinus", "Magnolia": "Magnolia", "Marigold": "Tagetes", "Mexican sunflower": "Tithonia", "Mogra": "Jasminum sambac", "Morning glory": "Morning glory", "Moss rose": "Portulaca grandiflora", "Nasturtium": "Tropaeolum", "Night-blooming jasmine": "Cestrum nocturnum", "Oleander": "Nerium", "Orchid": "Orchid", "Oxeye daisy": "Leucanthemum vulgare", "Pansy": "Pansy", "Parijat": "Nyctanthes arbor-tristis", "Passion flower": "Passiflora", "Peacock flower": "Caesalpinia pulcherrima", "Peony": "Peony", "Periwinkle": "Catharanthus roseus", "Petunia": "Petunia", "Phlox": "Phlox", "Pincushion flower": "Scabiosa", "Plumbago": "Plumbago", "Poinsettia": "Poinsettia", "Poppy": "Poppy", "Primrose": "Primula vulgaris", "Protea": "Protea", "Rain lily": "Zephyranthes", "Rangoon creeper": "Combretum indicum", "Rhododendron": "Rhododendron", "Rose": "Rose", "Salvia": "Salvia", "Shankhpushpi": "Convolvulus prostratus", "Snapdragon": "Antirrhinum", "Snowdrop": "Galanthus", "Spider lily": "Hymenocallis", "Statice": "Limonium", "Stock": "Matthiola incana", "Sunflower": "Helianthus annuus", "Sweet pea": "Sweet pea", "Sweet William": "Dianthus barbatus", "Thistle": "Thistle", "Tuberose": "Agave amica", "Tulip": "Tulip", "Verbena": "Verbena", "Violet": "Viola (plant)", "Water lily": "Nymphaeaceae", "Wisteria": "Wisteria", "Yarrow": "Achillea millefolium", "Zinnia": "Zinnia"};
+const NOT = ["a person","an animal","a household object","food","a vehicle","a building",
+  "a landscape","leaves without any flower","a screenshot or document"].map(t => "a photo of " + t);
+const LABELS = new Map(Object.keys(FLOWERS).map(n => [`a photo of a ${n} flower`, n]));
+const $ = id => document.getElementById(id);
+
+Object.keys(FLOWERS).sort().forEach(n => $("pick").add(new Option(n, n)));
+
+async function showInfo(name) {
+  const box = $("info");
+  box.replaceChildren();
+  if (!name) return;
+  const add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; box.append(e); return e; };
+  add("h2", name);
+  const p = add("p", "Loading information...");
+  const title = FLOWERS[name];
+  try {
+    const url = "https://en.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&redirects=1&format=json&origin=*&titles=" + encodeURIComponent(title);
+    const data = await (await fetch(url)).json();
+    const text = Object.values(data.query.pages)[0].extract.slice(0, 1200);
+    p.textContent = text.slice(0, text.lastIndexOf(".") + 1);
+  } catch { p.textContent = "Information could not be loaded right now."; }
+  const a = add("a", "Read more on Wikipedia (text: CC BY-SA)");
+  a.href = "https://en.wikipedia.org/wiki/" + encodeURIComponent(title.replaceAll(" ", "_"));
+  add("p", "Never eat or touch a plant based on this app.");
+}
+$("pick").onchange = e => showInfo(e.target.value);
+
+let classify;
+try {
+  classify = await pipeline("zero-shot-image-classification", "Xenova/clip-vit-base-patch32", { dtype: "q8" });
+  $("status").textContent = "Ready. Choose a photo.";
+  $("photo").disabled = false;
+} catch (err) {
+  $("status").textContent = "The model could not load: " + err.message;
+}
+
+$("photo").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  $("preview").src = url; $("preview").hidden = false;
+  $("guesses").replaceChildren(); $("info").replaceChildren();
+  $("photo").disabled = true;
+  $("status").textContent = "Looking at your photo...";
+  try {
+    const results = await classify(url, [...LABELS.keys(), ...NOT], { hypothesis_template: "{}" });
+    if (!LABELS.has(results[0].label)) {
+      $("status").textContent = "This is not a flower. Please upload a flower photo.";
+    } else {
+      const top = results.filter(r => LABELS.has(r.label)).slice(0, 3);
+      for (const r of top) {
+        const li = document.createElement("li");
+        li.textContent = `${LABELS.get(r.label)}: ${Math.round(r.score * 100)}%`;
+        $("guesses").append(li);
+      }
+      $("status").textContent = top[0].score >= 0.4 ? "Best match: " + LABELS.get(top[0].label)
+        : "I'm not certain. My best guess is " + LABELS.get(top[0].label) + ".";
+      showInfo(LABELS.get(top[0].label));
+    }
+  } catch (err) {
+    $("status").textContent = "Something went wrong: " + err.message;
+  }
+  $("photo").disabled = false;
+};
+</script>
+</body>
+</html>
